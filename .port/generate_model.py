@@ -37,7 +37,7 @@ for mob in mobs:
     lines += [f"    public static LayerDefinition create_{mob}_layer() {{", "        MeshDefinition mesh = new MeshDefinition();", "        PartDefinition root = mesh.getRoot();"]
     for bone in geometry["bones"]:
         px, py, pz = bone["pivot"]
-        lines.append(f'        addBone(root, "{bone["name"]}", {jf(px)}, {jf(12-py)}, {jf(pz)}, new float[][] {{')
+        lines.append(f'        addBone(root, "{bone["name"]}", {jf(px)}, {jf(24-py)}, {jf(pz)}, new float[][] {{')
         for cube in bone.get("cubes", []):
             ox, oy, oz = cube["origin"]
             sx, sy, sz = cube["size"]
@@ -51,7 +51,7 @@ lines += [
     "        CubeListBuilder builder = CubeListBuilder.create();",
     "        for (float[] cube : cubes) builder.texOffs((int) cube[6], (int) cube[7]).addBox(cube[0], cube[1], cube[2], cube[3], cube[4], cube[5]);",
     "        root.addOrReplaceChild(name, builder, PartPose.offset(px, py, pz));",
-    "    }", "", "    @Override", "    public void setupAnim(LivingEntityRenderState state) {",
+    "    }", "", "    @Override", "    public void setupAnim(LivingEntityRenderState state) {", "        super.setupAnim(state);",
     "        head.xRot = state.xRot * ((float) Math.PI / 180.0F);",
     "        head.yRot = state.yRot * ((float) Math.PI / 180.0F);",
     "        float walk = state.walkAnimationPos * 1.9F;",
