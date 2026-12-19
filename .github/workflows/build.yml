@@ -39,6 +39,8 @@ jobs:
       - name: Apply real MoviePiglins Java port
         run: |
           PROJECT="build-source/MoviePiglins-NeoForge-26.1.2"
+          # Remove the old 1.21-era Java package before applying the 26.1.2 port.
+          rm -rf "$PROJECT/src/main/java/com/moviepiglins"
           mkdir -p "$PROJECT/src/main/java/com/moviepiglins"
           cp -R .port/java/com/moviepiglins/. "$PROJECT/src/main/java/com/moviepiglins/"
           if [ -d .port/resources ]; then cp -R .port/resources/. "$PROJECT/src/main/resources/"; fi
