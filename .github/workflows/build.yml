@@ -41,6 +41,7 @@ jobs:
           PROJECT="build-source/MoviePiglins-NeoForge-26.1.2"
           mkdir -p "$PROJECT/src/main/java/com/moviepiglins"
           cp -R .port/java/com/moviepiglins/. "$PROJECT/src/main/java/com/moviepiglins/"
+          if [ -d .port/resources ]; then cp -R .port/resources/. "$PROJECT/src/main/resources/"; fi
           python3 .port/generate_model.py "$PROJECT"
           test -f "$PROJECT/src/main/java/com/moviepiglins/MoviePiglins.java"
           test -f "$PROJECT/src/main/java/com/moviepiglins/client/model/MoviePiglinModel.java"
@@ -60,6 +61,8 @@ jobs:
           jar tf "$JAR" | grep -q 'com/moviepiglins/client/model/MoviePiglinModel.class'
           jar tf "$JAR" | grep -q 'assets/moviepiglins/textures/entity/movie_piglin.png'
           jar tf "$JAR" | grep -q 'assets/moviepiglins/textures/entity/glutton_sovereign_dead.png'
+          jar tf "$JAR" | grep -q 'assets/moviepiglins/items/movie_piglin_spawn_egg.json'
+          jar tf "$JAR" | grep -q 'assets/moviepiglins/items/glutton_sovereign_spawn_egg.json'
           echo "Verified real mob classes, model, and textures in $JAR"
 
       - name: Upload mod JAR
