@@ -120,8 +120,10 @@ public final class MoviePiglins {
             goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
             goalSelector.addGoal(7, new RandomLookAroundGoal(this));
             targetSelector.addGoal(1, new HurtByTargetGoal(this));
-            targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+            if (attacksPlayers()) targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         }
+
+        protected boolean attacksPlayers() { return true; }
 
         @Override
         public InteractionResult mobInteract(Player player, InteractionHand hand) {
@@ -189,6 +191,9 @@ public final class MoviePiglins {
     }
 
     public static final class MoviePiglinEntity extends AbstractMoviePiglinEntity {
+        @Override
+        protected boolean attacksPlayers() { return false; }
+
         public MoviePiglinEntity(EntityType<? extends MoviePiglinEntity> type, Level level) {
             super(type, level, null, null);
         }
