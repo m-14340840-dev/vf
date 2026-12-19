@@ -14,9 +14,9 @@ def jf(value):
 
 lines = [
     "package com.moviepiglins.client.model;", "",
-    "import com.mojang.math.Mth;",
+    "import net.minecraft.util.Mth;",
     "import net.minecraft.client.model.EntityModel;",
-    "import net.minecraft.client.model.geom.LayerDefinition;",
+    "import net.minecraft.client.model.geom.builders.LayerDefinition;",
     "import net.minecraft.client.model.geom.ModelLayerLocation;",
     "import net.minecraft.client.model.geom.ModelPart;",
     "import net.minecraft.client.model.geom.PartPose;",
