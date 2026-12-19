@@ -99,7 +99,7 @@ public final class MoviePiglins {
                                             String bossName, BossEvent.BossBarColor color) {
             super(type, level);
             this.bossEvent = bossName == null ? null : new ServerBossEvent(
-                    Component.literal(bossName), color, BossEvent.BossBarOverlay.PROGRESS);
+                    getUUID(), Component.literal(bossName), color, BossEvent.BossBarOverlay.PROGRESS);
         }
 
         protected static AttributeSupplier.Builder createAttributes(double health, double damage,
@@ -149,7 +149,7 @@ public final class MoviePiglins {
         public void die(DamageSource source) {
             // Replace the dying mob with a persistent, non-AI copy using its dead texture.
             if (!level().isClientSide() && !isMoviePiglinCorpse()) {
-                Entity created = getType().create(level());
+                Entity created = getType().create(level(), EntitySpawnReason.TRIGGERED);
                 if (created instanceof AbstractMoviePiglinEntity corpse) {
                     corpse.setPos(getX(), getY(), getZ());
                     corpse.setYRot(getYRot());
