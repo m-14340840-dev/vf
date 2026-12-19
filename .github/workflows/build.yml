@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "MoviePiglins-NeoForge-26.1.2-GitHub.zip"
+      - ".port/**"
       - ".github/workflows/build.yml"
   workflow_dispatch:
 
@@ -14,7 +15,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out source
         uses: actions/checkout@v4
 
       - name: Set up Java 25
@@ -23,52 +24,43 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      - name: Set up Gradle
+      - name: Set up Gradle 9.2.1
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.2.1"
 
-      - name: Extract mod project
+      - name: Extract original mod project
         run: |
           test -f MoviePiglins-NeoForge-26.1.2-GitHub.zip
           mkdir -p build-source
           unzip -q MoviePiglins-NeoForge-26.1.2-GitHub.zip -d build-source
+          test -d build-source/MoviePiglins-NeoForge-26.1.2/src/main/resources/assets/moviepiglins/bedrock_source/resource_pack/models/entity
 
-      - name: Apply 26.1.2 build-safe bootstrap
-        working-directory: build-source/MoviePiglins-NeoForge-26.1.2
+      - name: Apply real MoviePiglins Java port
         run: |
-          # The original gameplay Java sources target older Minecraft APIs.
-          # Keep the Bedrock source material in the JAR while compiling a clean
-          # NeoForge 26.1.2 entry point; gameplay classes are ported separately.
-          rm -rf src/main/java/com/moviepiglins
-          mkdir -p src/main/java/com/moviepiglins
-          cat > src/main/java/com/moviepiglins/MoviePiglins.java <<'EOF'
-          package com.moviepiglins;
+          PROJECT="build-source/MoviePiglins-NeoForge-26.1.2"
+          mkdir -p "$PROJECT/src/main/java/com/moviepiglins"
+          cp -R .port/java/com/moviepiglins/. "$PROJECT/src/main/java/com/moviepiglins/"
+          python3 .port/generate_model.py "$PROJECT"
+          test -f "$PROJECT/src/main/java/com/moviepiglins/MoviePiglins.java"
+          test -f "$PROJECT/src/main/java/com/moviepiglins/client/model/MoviePiglinModel.java"
+          test -f "$PROJECT/src/main/resources/assets/moviepiglins/textures/entity/movie_piglin.png"
+          test -f "$PROJECT/src/main/resources/assets/moviepiglins/textures/entity/movie_piglin_dead.png"
 
-          import net.neoforged.fml.common.Mod;
-
-          @Mod(MoviePiglins.MOD_ID)
-          public final class MoviePiglins {
-              public static final String MOD_ID = "moviepiglins";
-
-              public MoviePiglins() {
-              }
-          }
-          EOF
-          mkdir -p src/main/resources/bedrock_source
-          if [ -d original_bedrock_addon ]; then
-            cp -R original_bedrock_addon/. src/main/resources/bedrock_source/
-          fi
-          cat > src/main/resources/PORT_STATUS.txt <<'EOF'
-          MoviePiglins NeoForge 26.1.2 compatibility build.
-          This JAR confirms the NeoForge mod project compiles and loads as a mod.
-          The original Bedrock addon source is included for the ongoing gameplay port.
-          The custom Java mob behavior, spawn eggs, and renderers are not yet ported.
-          EOF
-
-      - name: Build mod
+      - name: Build NeoForge mod
         working-directory: build-source/MoviePiglins-NeoForge-26.1.2
         run: gradle --no-daemon clean build
+
+      - name: Verify JAR has mod classes and assets
+        working-directory: build-source/MoviePiglins-NeoForge-26.1.2
+        run: |
+          JAR="$(find build/libs -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' | head -n 1)"
+          test -n "$JAR"
+          jar tf "$JAR" | grep -q 'com/moviepiglins/MoviePiglins.class'
+          jar tf "$JAR" | grep -q 'com/moviepiglins/client/model/MoviePiglinModel.class'
+          jar tf "$JAR" | grep -q 'assets/moviepiglins/textures/entity/movie_piglin.png'
+          jar tf "$JAR" | grep -q 'assets/moviepiglins/textures/entity/glutton_sovereign_dead.png'
+          echo "Verified real mob classes, model, and textures in $JAR"
 
       - name: Upload mod JAR
         uses: actions/upload-artifact@v4
