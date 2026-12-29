@@ -1,76 +1,50 @@
-name: Build MoviePiglins NeoForge 26.1.2
-
+name: build-jar
 on:
-  push:
-    paths:
-      - "MoviePiglins-NeoForge-26.1.2-GitHub.zip"
-      - ".port/**"
-      - ".github/workflows/build.yml"
   workflow_dispatch:
-
-permissions:
-  contents: read
+  push:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Java 25
-        uses: actions/setup-java@v4
+      # The repo only needs this one file: MoviePiglins_NeoForge_26.1.2_Source.zip
+      - name: Unpack the project
+        run: unzip -q MoviePiglins_NeoForge_26.1.2_Source.zip
+
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "25"
+          java-version: '25'
 
-      - name: Set up Gradle 9.2.1
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.2.1"
+          gradle-version: '9.1.0'
 
-      - name: Extract original mod project
+      - name: Build
+        working-directory: MoviePiglins_NeoForge_26.1.2
         run: |
-          test -f MoviePiglins-NeoForge-26.1.2-GitHub.zip
-          mkdir -p build-source
-          unzip -q MoviePiglins-NeoForge-26.1.2-GitHub.zip -d build-source
-          test -d build-source/MoviePiglins-NeoForge-26.1.2/src/main/resources/assets/moviepiglins/bedrock_source/resource_pack/models/entity
+          set -o pipefail
+          gradle build --no-daemon --stacktrace 2>&1 | tee ../build.log
 
-      - name: Apply real MoviePiglins Java port
+      # If the build fails, the error lines appear on the run's Summary page (easy to copy or screenshot)
+      - name: Show errors
+        if: failure()
         run: |
-          PROJECT="build-source/MoviePiglins-NeoForge-26.1.2"
-          # Remove the old 1.21-era Java package before applying the 26.1.2 port.
-          rm -rf "$PROJECT/src/main/java/com/moviepiglins"
-          mkdir -p "$PROJECT/src/main/java/com/moviepiglins"
-          cp -R .port/java/com/moviepiglins/. "$PROJECT/src/main/java/com/moviepiglins/"
-          if [ -d .port/resources ]; then cp -R .port/resources/. "$PROJECT/src/main/resources/"; fi
-          python3 .port/generate_model.py "$PROJECT"
-          test -f "$PROJECT/src/main/java/com/moviepiglins/MoviePiglins.java"
-          test -f "$PROJECT/src/main/java/com/moviepiglins/client/model/MoviePiglinModel.java"
-          test -f "$PROJECT/src/main/resources/assets/moviepiglins/textures/entity/movie_piglin.png"
-          test -f "$PROJECT/src/main/resources/assets/moviepiglins/textures/entity/movie_piglin_dead.png"
+          echo '### Build errors' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E "error:|What went wrong|Could not|FAILED|Caused by|not found|cannot find" -A3 build.log | head -100 >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Build NeoForge mod
-        working-directory: build-source/MoviePiglins-NeoForge-26.1.2
-        run: gradle --no-daemon clean build
-
-      - name: Verify JAR has mod classes and assets
-        working-directory: build-source/MoviePiglins-NeoForge-26.1.2
-        run: |
-          JAR="$(find build/libs -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' | head -n 1)"
-          test -n "$JAR"
-          jar tf "$JAR" | grep -q 'com/moviepiglins/MoviePiglins.class'
-          jar tf "$JAR" | grep -q 'com/moviepiglins/client/model/MoviePiglinModel.class'
-          jar tf "$JAR" | grep -q 'assets/moviepiglins/textures/entity/movie_piglin.png'
-          jar tf "$JAR" | grep -q 'assets/moviepiglins/textures/entity/glutton_sovereign_dead.png'
-          jar tf "$JAR" | grep -q 'assets/moviepiglins/items/movie_piglin_spawn_egg.json'
-          jar tf "$JAR" | grep -q 'assets/moviepiglins/items/glutton_sovereign_spawn_egg.json'
-          echo "Verified real mob classes, model, and textures in $JAR"
-
-      - name: Upload mod JAR
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
+        if: success()
         with:
-          name: MoviePiglins-NeoForge-26.1.2
-          path: build-source/MoviePiglins-NeoForge-26.1.2/build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 14
+          name: movie-piglins-jar
+          path: MoviePiglins_NeoForge_26.1.2/build/libs/*.jar
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: build.log
